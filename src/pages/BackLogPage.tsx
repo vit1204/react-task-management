@@ -1,12 +1,14 @@
 import { DefaultLayout } from "@/components/layout/DefaultLayout";
-import { SprintList } from "@/features/BackLogs/sprint-list";
-import { mockSprints } from "@/lib/mock-data";
+import { BacklogProvider } from "@/features/BackLogs/context/context";
+import SprintList from "@/features/BackLogs/sprint-list";
 
 function BackLogPage() {
   return (
-    <DefaultLayout>
-      <SprintList sprints={mockSprints} />
-    </DefaultLayout>
+    <BacklogProvider>
+      <DefaultLayout>
+        <SprintList />
+      </DefaultLayout>
+    </BacklogProvider>
   );
 }
 

@@ -1,22 +1,25 @@
 export interface Sprint {
   id: number;
-  title: string;
+  name: string;
+  goal: string;
   startDate: string;
   endDate: string;
-  userStories: UserStory[];
-  isStart: boolean;
-  isDone: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface UserStory {
   id: number;
   title: string;
   description: string;
-  tasks: Task[];
-  priority: "low" | "medium" | "high";
-  assignee: string;
-  points?: number;
-  tags?: string[];
+  sprintId: number;
+  statusId: number;
+  priorityId: number;
+  points: number;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Task {

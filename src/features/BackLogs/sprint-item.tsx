@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, Button } from "@/components/ui";
 import type { Sprint } from "@/types";
 import { UserStoryList } from "./user-story-list";
+import { ChevronRight, Calendar, Users } from "lucide-react";
+import backlogStore from "@/features/BackLogs/store/backlog";
+import { getUserStories } from "@/api/user-story";
+import { useBacklog } from "./context/context";
 
 interface SprintItemProps {
   sprint: Sprint;
@@ -12,6 +16,36 @@ interface SprintItemProps {
 
 export function SprintItem({ sprint, isExpanded = false }: SprintItemProps) {
   const [isOpen, setIsOpen] = useState(isExpanded);
+
+  const { state, dispatch } = useBacklog();
+  const { data: userStories } = backlogStore.useSprintUserStories(
+    sprint.id,
+    isOpen
+  );
+  const [isUserStoriesLoading, setIsUserStoriesLoading] = useState(false);
+  const [isUserStoriesError, setIsUserStoriesError] = useState(false);
+
+  useEffect(() => {
+    const fetchUserStories = async () => {
+      setIsUserStoriesLoading(true);
+      setIsUserStoriesError(false);
+      try {
+        const data = await getUserStories();
+        if (dispatch) {
+          dispatch({ type: "SET_USER_STORIES", payload: data });
+        }
+      } catch (error) {
+        setIsUserStoriesError(true);
+        console.log(error);
+      } finally {
+        setIsUserStoriesLoading(false);
+      }
+    };
+
+    if (isOpen && !state.userStories) {
+      fetchUserStories();
+    }
+  }, [isOpen, state.userStories, dispatch]);
 
   return (
     <div className="bg-white border border-gray-200 rounded-lg mb-4">
@@ -23,58 +57,25 @@ export function SprintItem({ sprint, isExpanded = false }: SprintItemProps) {
               onClick={() => setIsOpen(!isOpen)}
               className="p-1 hover:bg-gray-100 rounded"
             >
-              <svg
+              <ChevronRight
                 className={`w-4 h-4 transition-transform ${
                   isOpen ? "rotate-90" : ""
                 }`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
+              />
             </button>
+
             <div>
-              <h3 className="font-semibold text-lg">{sprint.title}</h3>
+              <h3 className="font-semibold text-lg">{sprint.name}</h3>
               <div className="flex items-center gap-4 text-sm text-gray-500 mt-1">
                 <div className="flex items-center gap-1">
-                  <svg
-                    className="w-3 h-3"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                    />
-                  </svg>
+                  <Calendar className="w-3 h-3" />
                   <span>
                     {sprint.startDate} - {sprint.endDate}
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <svg
-                    className="w-3 h-3"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                    />
-                  </svg>
-                  <span>{sprint.userStories.length} stories</span>
+                  <Users className="w-3 h-3" />
+                  <span>{sprint.goal ?? 0} stories</span>
                 </div>
               </div>
             </div>
@@ -85,9 +86,9 @@ export function SprintItem({ sprint, isExpanded = false }: SprintItemProps) {
           <Button
             size="sm"
             className="bg-slate-900 hover:bg-slate-800 text-white"
-            disabled={sprint.isStart}
+            disabled={sprint.isActive}
           >
-            {sprint.isStart ? "Started" : "Start Sprint"}
+            {sprint.isActive ? "Started" : "Start Sprint"}
           </Button>
         </div>
       </div>
@@ -95,9 +96,15 @@ export function SprintItem({ sprint, isExpanded = false }: SprintItemProps) {
       {/* Sprint Content */}
       {isOpen && (
         <div className="p-4">
-          <div className="space-y-4">
-            <UserStoryList userStories={sprint.userStories} />
-          </div>
+          {isUserStoriesLoading ? (
+            <div>Loading user stories...</div>
+          ) : isUserStoriesError ? (
+            <div>Error loading user stories</div>
+          ) : (
+            <div className="space-y-4">
+              <UserStoryList userStories={userStories} />
+            </div>
+          )}
         </div>
       )}
     </div>
