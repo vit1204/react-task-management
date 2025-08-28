@@ -1,9 +1,15 @@
-import { $get } from "./axios";
+import { HttpClient } from "./axios";
 
-export function getUserStoryDetail(userStoryId: string) {
-  return $get(`/user-stories/${userStoryId}`);
+export function getUserStoryDetail(userStoryId: number) {
+  return HttpClient.request({
+    url: `/user-stories/${userStoryId}`,
+    method: "GET",
+  });
 }
 
 export function getUserStories() {
-  return $get("/user-stories");
+  return HttpClient.request({
+    url: "/user-stories",
+    method: "GET",
+  });
 }

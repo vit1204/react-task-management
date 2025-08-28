@@ -1,4 +1,6 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
+import { tokenHandle } from "./token-handle";
+import { Storage } from "./storage";
 
 const BE_URL = import.meta.env.VITE_BASE_URL;
 const axiosInstance = axios.create({
@@ -8,23 +10,48 @@ const axiosInstance = axios.create({
   },
 });
 
-async function $get(url: string, config = {}) {
-  const response = await axiosInstance.get(url, config);
-  return response.data;
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    try {
+      if (error.code === "401") {
+        await tokenHandle.renew();
+        const config = error.config;
+        if (config?.headers) {
+          const accessToken = Storage.getAccessToken();
+          if (accessToken) {
+            config.headers["Authorization"] = `Bearer ${accessToken}`;
+          }
+          return axiosInstance.request(config);
+        }
+      }
+    } catch (error) {
+      console.log(error);
+      tokenHandle.clean();
+    }
+  }
+);
+
+interface HTTPRequestConfig {
+  url: string;
+  method: "GET" | "POST" | "PUT" | "DELETE";
+  params?: string | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  data?: any;
 }
 
-async function $post(url: string, config = {}) {
-  const response = await axiosInstance.post(url, config);
-  return response.data;
-}
-
-async function $put(url: string, config = {}) {
-  const response = await axiosInstance.put(url, config);
-  return response.data;
-}
-async function $delete(url: string, config = {}) {
-  const response = await axiosInstance.delete(url, config);
-  return response.data;
-}
-
-export { $get, $post, $put, $delete };
+export const HttpClient = {
+  async request(data: HTTPRequestConfig) {
+    try {
+      const response = await axiosInstance.request({
+        url: data.url,
+        method: data.method,
+        params: data.params,
+        data: data.data,
+      });
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  },
+};

@@ -1,13 +1,23 @@
 import type { Sprint } from "@/types";
-import { $get, $post } from "./axios/index";
+import { HttpClient } from "./axios";
 
 export function getSprintDetail(sprintId: string) {
-  return $get(`/sprints/${sprintId}`) as Promise<Sprint>;
+  return HttpClient.request({
+    url: `/sprints/${sprintId}`,
+    method: "GET",
+  }) as Promise<Sprint>;
 }
 export function getSprints() {
-  return $get("/sprints") as Promise<Sprint[]>;
+  return HttpClient.request({
+    url: "/sprints",
+    method: "GET",
+  }) as Promise<Sprint[]>;
 }
 
 export function postSprint(data: Partial<Sprint>) {
-  return $post("/sprints", data) as Promise<Sprint>;
+  return HttpClient.request({
+    url: "/sprints",
+    method: "POST",
+    data,
+  }) as Promise<Sprint>;
 }

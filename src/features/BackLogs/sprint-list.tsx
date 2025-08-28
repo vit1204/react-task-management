@@ -3,6 +3,7 @@ import { getSprints } from "@/api/sprint";
 import { SprintItem } from "./sprint-item";
 import backlogStore from "@/features/BackLogs/store/backlog";
 import { useBacklog } from "./context/context";
+
 function SprintList() {
   const sprints = backlogStore.useAllSprints();
   const { dispatch } = useBacklog();
@@ -17,6 +18,7 @@ function SprintList() {
       if (dispatch) {
         dispatch({ type: "SET_SPRINTS", payload: data });
       }
+      console.log(`Fetched sprints time  :  ${data}`);
     } catch (error) {
       setIsError(true);
       console.log(error);
@@ -25,9 +27,10 @@ function SprintList() {
     }
   }, [dispatch]);
 
+  // Fetch data lần đầu khi component mount
   useEffect(() => {
     fetchSprints();
-  }, [fetchSprints]);
+  }, [fetchSprints, sprints]);
 
   if (isLoading) {
     return <div>Loading sprints...</div>;
